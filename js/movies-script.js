@@ -96,56 +96,32 @@ const movies = [
 
 const moviesContainer = document.querySelector("#movies-container");
 
-// Henter de HTML-elementer vi skal arbejde med og gememr dem i variabler
 
-const selectedCategory = document.querySelector("#category-select");
-const searchInput = document.querySelector("#gsearch");
-const form = document.querySelector("form");
+let favoriteIds = JSON.parse(localStorage.getItem("favoriteMovies")) || [];
 
-function filterMovies() {
-  // Henter den valgte kategori fra dropdown
-  const selectedValue = selectedCategory.value;
 
-  const searchTerm = searchInput.value.toLowerCase().trim();
-
-  let filteredMovies = movies;
-
-  // alle betyder alle perioder
-  // vi filterer kun hvis brugeren har valgt noget andet end "alle"
-  if (selectedValue != "alle") {
-    filteredMovies = filteredMovies.filter((item) => {
-      return item.genre === selectedValue;
-    });
-  }
-
-  if (searchTerm != "") {
-    filteredMovies = filteredMovies.filter((item) => {
-      return item.titel.toLowerCase().includes(searchTerm);
-    });
-  }
-
-  displayMovies(filteredMovies);
+function isFavorite(id){
+  return favoriteIds.includes(id);
 }
 
-selectedCategory.addEventListener("change", filterMovies);
+function displayMovies(MovieList) {
+  const html = MovieList.map((item) => {
+    // const star = isFavorite(item.id) ? "★" : "☆";
+    let star;
 
-searchInput.addEventListener("input", filterMovies);
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  filterExhibitions();
-});
-
-function displayMovies(movieList) {
-  // har opbygger vi et nyt array med map() baseret på vores exhibitionList
-
-  const html = movieList
-    .map((item) => {
-      // Her opbygger vi vores Html-streng
-      return `
+    if (isFavorite(item.id)) {
+      star = "★";
+    } else {
+      star = "☆";
+    }
+    // Her opbygger vi vores Html-streng
+    return `
 
       <article>
-      <div class = "movie-card">
+      <button class="favorite-btn" data-id="${item.id}" aria-label="Vælg favorit">
+                    ${star}
+        </button>
+
         <h2>${item.titel}</h2>
         <p>${item.genre}</p>
         <p>${item.year}</p>
@@ -159,12 +135,39 @@ function displayMovies(movieList) {
       </article>
 
     `;
-    })
-    .join("");
-  // Her samler vi det hele med join("") til en samlet html-streng
+  }).join("");
+
   moviesContainer.innerHTML = html;
+
+  
+  const favoriteButtons = document.querySelectorAll(".favorite-btn");
+
+  favoriteButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const movieId = Number(button.dataset.id);
+      toggleFavorite(movieId);
+    });
+  });
 }
 
+/*
+  Denne funktion skifter mellem:
+  - tilføj favorit
+  - fjern favorit
+*/
+function toggleFavorite(id) {
+  if (favoriteIds.includes(id)) {
+    favoriteIds = favoriteIds.filter((favoriteId) => {
+      return favoriteId !== id;
+    });
+  } else {
+    favoriteIds.push(id);
+  }
+
+  localStorage.setItem("favoriteMovies", JSON.stringify(favoriteIds));
+
+  displayMovies(movies);
+}
+
+// Her kalder jeg funktionen og sender hele exhibitions-arrayet med ind som argument.
 displayMovies(movies);
-
-
